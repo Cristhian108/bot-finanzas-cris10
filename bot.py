@@ -2,8 +2,9 @@ from telegram.ext import Application, CommandHandler, MessageHandler, filters
 from telegram import ReplyKeyboardMarkup, ReplyKeyboardRemove
 from database import guardar_transaccion, inicializar_db, obtener_balance, obtener_todas_las_transacciones, borrar_transacciones
 import pandas as pd
+import os
 
-TOKEN = "9007772912:AAFqiwCnwG1hV6EgKKpnFjHi7uxc-gzfvGo"
+TOKEN = os.environ.get("TOKEN")
 
 async def start(update, context):
     await update.message.reply_text("Hola! Soy tu Gestor de Gastos. Estoy listo para anotar tus cuentas.")
