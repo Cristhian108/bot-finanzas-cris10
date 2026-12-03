@@ -54,7 +54,7 @@ async def resumen(update, context):
     await update.message.reply_text(
         f" **Resumen de tus finanzas:**\n\n"
         f" Ingresos: {ingresos}$\n"
-        f" Gastos: {gastos}&\n"
+        f" Gastos: {gastos}$\n"
         f" Balance: {balance}$"
     )
 
@@ -121,6 +121,7 @@ class HealthCheckHandler(BaseHTTPRequestHandler):
 def run_server():
     port = 8080
     server = HTTPServer(('0.0.0.0', port), HealthCheckHandler)
+    server.serve_forever()
 
 threading.Thread(target=run_server, daemon=True).start()
 
