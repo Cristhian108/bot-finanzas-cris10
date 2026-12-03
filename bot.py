@@ -7,7 +7,20 @@ import os
 TOKEN = os.environ.get("TOKEN")
 
 async def start(update, context):
-    await update.message.reply_text("Hola! Soy tu Gestor de Gastos. Estoy listo para anotar tus cuentas.")
+    mensaje_bienvenida = (
+        "Bienvenido a Tu Gestor de Gastos!\n\n" 
+        "Soy tu asistente financiero personal en Telegram. Estoy aqui para ayudarte a llevar el control "
+        "de tus ingresos y gastos de forma sencilla.\n\n"
+        "Que puedo hacer por ti?\n"
+        "/gasto - Registra una salida de dinero.\n"
+        "/ingreso - Registra una entrada de dinero\n"
+        "/resumen - Muestra tus totales del mes actual.\n"
+        "/excel - Te envia un reporte completo en Excel.\n" 
+        "/borrar - Reinicia la base de datos para empezar un nuevo mes.\n\n" 
+        "Consejo: Antes de usar /borrar al final del mes, asegurate de usar /excel "
+        "para guardar tu reporte y no perder tu historial financiero"
+    )
+    await update.message.reply_text(mensaje_bienvenida)
 
 async def registrar_gasto(update, context):
     categorias = [["Comida", "Bills"], ["Entretenimiento", "Inversiones"], ["Transporte", "Otros"]]
@@ -31,7 +44,11 @@ async def recibir_mensaje(update, context):
 
     if "categoria" not in context.user_data:
         context.user_data["categoria"] = texto
-        await update.message.reply_text(f"Has elegido {context.user_data['categoria']}. Ahora, por favor, ingresa el monto.") 
+        await update.message.reply_text(
+            f"Has elegido {context.user_data['categoria']}. Ahora, por favor, ingresa el monto.",
+            reply_markup=ReplyKeyboardRemove()    
+        ) 
+
     else:
         categoria_guardada = context.user_data["categoria"]
         tipo = context.user_data.get("tipo_transaccion", "gasto")
