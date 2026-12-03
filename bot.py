@@ -1,0 +1,113 @@
+from telegram.ext import Application, CommandHandler, MessageHandler, filters
+from telegram import ReplyKeyboardMarkup, ReplyKeyboardRemove
+from database import guardar_transaccion, inicializar_db, obtener_balance, obtener_todas_las_transacciones, borrar_transacciones
+import pandas as pd
+
+TOKEN = "9007772912:AAFqiwCnwG1hV6EgKKpnFjHi7uxc-gzfvGo"
+
+async def start(update, context):
+    await update.message.reply_text("Hola! Soy tu Gestor de Gastos. Estoy listo para anotar tus cuentas.")
+
+async def registrar_gasto(update, context):
+    categorias = [["Comida", "Bills"], ["Entretenimiento", "Inversiones"], ["Transporte", "Otros"]]
+    teclado = ReplyKeyboardMarkup(categorias, resize_keyboard=True, one_time_keyboard=True)
+    await update.message.reply_text(
+        "A que categoria corresponde este gasto?",
+        reply_markup=teclado
+    )
+
+async def registrar_ingreso(update, context):
+    categorias = [["Salario", "Negocios"], ["Ventas", "Regalos"], ["Bonos", "Otros"]]
+    teclado = ReplyKeyboardMarkup(categorias, resize_keyboard=True, one_time_keyboard=True)
+    context.user_data['tipo_transaccion'] = "ingreso"
+    await update.message.reply_text(
+        "A que categoria corresponde este ingreso",
+        reply_markup=teclado
+    )
+
+async def recibir_mensaje(update, context):
+    texto = update.message.text
+
+    if "categoria" not in context.user_data:
+        context.user_data["categoria"] = texto
+        await update.message.reply_text(f"Has elegido {context.user_data['categoria']}. Ahora, por favor, ingresa el monto.") 
+    else:
+        categoria_guardada = context.user_data["categoria"]
+        tipo = context.user_data.get("tipo_transaccion", "gasto")
+        
+        try:
+            monto = float(texto)
+            guardar_transaccion(tipo, categoria_guardada, monto)
+
+            await update.message.reply_text(f"Has registrado un {tipo} de {monto}$ en la categoria {categoria_guardada}!")
+
+            del context.user_data["categoria"]
+            if "tipo_transaccion" in context.user_data:
+                del context.user_data["tipo_transaccion"]
+        except:
+            await update.message.reply_text("Error: Eso no es un numero. Por favor, ingresa solo el monto (ej: 500).")
+
+async def resumen(update, context):
+    ingresos, gastos, balance = obtener_balance()
+
+    await update.message.reply_text(
+        f" **Resumen de tus finanzas:**\n\n"
+        f" Ingresos: {ingresos}$\n"
+        f" Gastos: {gastos}&\n"
+        f" Balance: {balance}$"
+    )
+
+async def enviar_excel(update, context):
+    df = obtener_todas_las_transacciones()
+    ingresos, gastos, balance = obtener_balance()
+    
+    nombre_archivo = "Reporte_Finanzas.xlsx"
+    
+    with pd.ExcelWriter(nombre_archivo, engine='openpyxl') as writer:
+        df.to_excel(writer, index=False, sheet_name='Reporte')
+        
+        fila_inicio = len(df) + 3
+        
+        resumen = pd.DataFrame({
+            "Resumen Final": ["Total Ingresos", "Total Gastos", "Balance Neto"],
+            "Monto": [ingresos, gastos, balance]
+        })
+        resumen.to_excel(writer, index=False, sheet_name='Reporte', startrow=fila_inicio)
+    
+    with open(nombre_archivo, "rb") as archivo:
+        await update.message.reply_document(document=archivo)
+
+async def comando_borrar(update, context):
+    await update.message.reply_text(
+        "**Estas seguro de que quieres borrar todos los datos del mes?**\n"
+        "Si no has guardado tu Excel, perderas las informacion.\n"
+        "Escribe /confirmar_borrado para proceder."
+    )
+
+async def confirmar_borrado(update, context):
+    borrar_transacciones()
+    await update.message.reply_text(
+        "**Base de datos reinicida!**\n"
+        "Ya puedes empezar a registrar tus finanzas del nuevo mes."
+    )
+
+def main(): 
+
+    app = Application.builder().token(TOKEN).build()
+
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("gasto", registrar_gasto))
+    app.add_handler(CommandHandler("ingreso", registrar_ingreso))
+    app.add_handler(CommandHandler("resumen", resumen))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, recibir_mensaje))
+    app.add_handler(CommandHandler("excel", enviar_excel))
+    app.add_handler(CommandHandler("borrar", comando_borrar))
+    app.add_handler(CommandHandler("confirmar_borrado", confirmar_borrado))
+    inicializar_db()
+
+    print("Bot encendido...")
+    app.run_polling()
+
+if __name__ == "__main__":
+    main()
+
