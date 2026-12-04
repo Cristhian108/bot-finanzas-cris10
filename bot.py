@@ -41,6 +41,7 @@ async def registrar_ingreso(update, context):
 
 async def recibir_mensaje(update, context):
     texto = update.message.text
+    user_id = update.effective_user.id
 
     if "categoria" not in context.user_data:
         context.user_data["categoria"] = texto
@@ -55,7 +56,7 @@ async def recibir_mensaje(update, context):
         
         try:
             monto = float(texto)
-            guardar_transaccion(tipo, categoria_guardada, monto)
+            guardar_transaccion(user_id, tipo, categoria_guardada, monto)
 
             await update.message.reply_text(f"Has registrado un {tipo} de {monto}$ en la categoria {categoria_guardada}!")
 
@@ -66,7 +67,8 @@ async def recibir_mensaje(update, context):
             await update.message.reply_text("Error: Eso no es un numero. Por favor, ingresa solo el monto (ej: 500).")
 
 async def resumen(update, context):
-    ingresos, gastos, balance = obtener_balance()
+    user_id = update.effective_user.id
+    ingresos, gastos, balance = obtener_balance(user_id)
 
     await update.message.reply_text(
         f" **Resumen de tus finanzas:**\n\n"
@@ -76,10 +78,11 @@ async def resumen(update, context):
     )
 
 async def enviar_excel(update, context):
-    df = obtener_todas_las_transacciones()
-    ingresos, gastos, balance = obtener_balance()
+    user_id = update.effective_user.id
+    df = obtener_todas_las_transacciones(user_id)
+    ingresos, gastos, balance = obtener_balance(user_id)
     
-    nombre_archivo = "Reporte_Finanzas.xlsx"
+    nombre_archivo = f"Reporte_Finanzas_{user_id}.xlsx"
     
     with pd.ExcelWriter(nombre_archivo, engine='openpyxl') as writer:
         df.to_excel(writer, index=False, sheet_name='Reporte')
@@ -103,7 +106,8 @@ async def comando_borrar(update, context):
     )
 
 async def confirmar_borrado(update, context):
-    borrar_transacciones()
+    user_id = update.effective_user.id
+    borrar_transacciones(user_id)
     await update.message.reply_text(
         "**Base de datos reinicida!**\n"
         "Ya puedes empezar a registrar tus finanzas del nuevo mes."

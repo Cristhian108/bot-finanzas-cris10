@@ -8,6 +8,7 @@ def inicializar_db():
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS transacciones (
             id INTEGER PRIMARY KEY,
+            user_id INTEGER NOT NULL,
             fecha TEXT,
             tipo TEXT,
             categoria TEXT,
@@ -21,33 +22,40 @@ def inicializar_db():
 
 from datetime import datetime
 
-def guardar_transaccion(tipo, categoria, monto):
+def guardar_transaccion(user_id, tipo, categoria, monto):
     conexion = sqlite3.connect("finanzas.db")
     cursor = conexion.cursor()
 
     fecha_actual = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     cursor.execute(
-        "INSERT INTO transacciones (fecha, tipo, categoria, monto) VALUES (?, ?, ?, ?)",
-        (fecha_actual, tipo, categoria, monto)
+        "INSERT INTO transacciones (user_id, fecha, tipo, categoria, monto) VALUES (?, ?, ?, ?, ?)",
+        (user_id, fecha_actual, tipo, categoria, monto)
     )
 
     conexion.commit()
     conexion.close()
 
-def obtener_balance():
+def obtener_balance(user_id):
     conexion = sqlite3.connect("finanzas.db")
     cursor = conexion.cursor()
     
-    cursor.execute("SELECT SUM(monto) FROM transacciones WHERE tipo = 'ingreso'")
+    cursor.execute(
+        "SELECT SUM(monto) FROM transacciones " 
+        "WHERE tipo = 'ingreso' AND user_id = ?",
+        (user_id,)
+    )
     resultado_ingresos = cursor.fetchall()
     ingresos = 0 
     for fila in resultado_ingresos:
         if fila[0] is not None:
             ingresos += fila[0]
  
-    
-    cursor.execute("SELECT SUM(monto) FROM transacciones WHERE tipo = 'gasto'")
+    cursor.execute(
+        "SELECT SUM(monto) FROM transacciones " 
+        "WHERE tipo = 'gasto' AND user_id = ?",
+        (user_id,)
+    )
     resultado_gastos = cursor.fetchall()
     gastos = 0 
     for fila in resultado_gastos:
@@ -59,21 +67,27 @@ def obtener_balance():
     balance = ingresos - gastos
     return ingresos, gastos, balance
 
-def obtener_todas_las_transacciones():
+def obtener_todas_las_transacciones(user_id):
     conexion = sqlite3.connect("finanzas.db")
 
-    query = "SELECT * FROM transacciones"
-    df = pd.read_sql_query(query, conexion)
+    query = (
+        "SELECT id, fecha, tipo, categoria, monto "
+        "FROM transacciones WHERE user_id = ?"
+    )
+    df = pd.read_sql_query(query, conexion, params=(user_id,))
 
     conexion.close()
 
     df.columns = ["ID", "Fecha", "Tipo", "Categorias", "Monto"]
     return df
 
-def borrar_transacciones():
+def borrar_transacciones(user_id):
     conexion = sqlite3.connect("finanzas.db")
     cursor = conexion.cursor()
 
-    cursor.execute("DELETE FROM transacciones")
+    cursor.execute(
+        "DELETE FROM transacciones WHERE user_id = ?",
+        (user_id,)
+    )
     conexion.commit()
     conexion.close()
