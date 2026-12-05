@@ -23,7 +23,10 @@ async def start(update, context):
     await update.message.reply_text(mensaje_bienvenida)
 
 async def registrar_gasto(update, context):
+    context.user_data.clear()
+    context.user_data["tipo_transaccion"] = "gasto"
     categorias = [["Comida", "Bills"], ["Entretenimiento", "Inversiones"], ["Transporte", "Otros"]]
+    context.user_data["categorias"] = categorias
     teclado = ReplyKeyboardMarkup(categorias, resize_keyboard=True, one_time_keyboard=True)
     await update.message.reply_text(
         "A que categoria corresponde este gasto?",
@@ -31,9 +34,11 @@ async def registrar_gasto(update, context):
     )
 
 async def registrar_ingreso(update, context):
-    categorias = [["Salario", "Negocios"], ["Ventas", "Regalos"], ["Bonos", "Otros"]]
-    teclado = ReplyKeyboardMarkup(categorias, resize_keyboard=True, one_time_keyboard=True)
+    context.user_data.clear()
     context.user_data['tipo_transaccion'] = "ingreso"
+    categorias = [["Salario", "Negocios"], ["Ventas", "Regalos"], ["Bonos", "Otros"]]
+    context.user_data["categorias"] = categorias
+    teclado = ReplyKeyboardMarkup(categorias, resize_keyboard=True, one_time_keyboard=True)
     await update.message.reply_text(
         "A que categoria corresponde este ingreso",
         reply_markup=teclado
@@ -43,7 +48,21 @@ async def recibir_mensaje(update, context):
     texto = update.message.text
     user_id = update.effective_user.id
 
+    if "tipo_transaccion" not in context.user_data:
+        await update.message.reply_text(
+            "Para registrar algo, usa /gasto o /ingreso."
+        )
+        return
+
+    opciones = context.user_data["categorias"]
     if "categoria" not in context.user_data:
+        if not any(texto in fila for fila in opciones):
+            await update.message.reply_text(
+                "Elige una categoria usando botones. "
+                "Si no los ves, repite /gasto o /ingreso."
+            )
+            return
+        
         context.user_data["categoria"] = texto
         await update.message.reply_text(
             f"Has elegido {context.user_data['categoria']}. Ahora, por favor, ingresa el monto.",
