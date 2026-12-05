@@ -3,6 +3,7 @@ from telegram import ReplyKeyboardMarkup, ReplyKeyboardRemove
 from database import guardar_transaccion, inicializar_db, obtener_balance, obtener_todas_las_transacciones, borrar_transacciones
 import pandas as pd
 import os
+import math
 
 TOKEN = os.environ.get("TOKEN")
 
@@ -75,6 +76,11 @@ async def recibir_mensaje(update, context):
         
         try:
             monto = float(texto)
+            if not math.isfinite(monto) or monto <= 0:
+                await update.message.reply_text(
+                    "Ingresa un numero mayor que 0 (ej: 500)."
+                )
+                return
             guardar_transaccion(user_id, tipo, categoria_guardada, monto)
 
             await update.message.reply_text(f"Has registrado un {tipo} de {monto}$ en la categoria {categoria_guardada}!")
@@ -82,7 +88,7 @@ async def recibir_mensaje(update, context):
             del context.user_data["categoria"]
             if "tipo_transaccion" in context.user_data:
                 del context.user_data["tipo_transaccion"]
-        except:
+        except ValueError:
             await update.message.reply_text("Error: Eso no es un numero. Por favor, ingresa solo el monto (ej: 500).")
 
 async def resumen(update, context):
