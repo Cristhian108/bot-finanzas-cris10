@@ -29,5 +29,3 @@ El bot utiliza una base de datos activa en la nube, la tabla se crea al arrancar
 Pruébalo en vivo
 
 Puedes interactuar con el bot directamente en Telegram aquí: @Cris10Finanzas_bot
-
-(Nota: Al estar alojado en el plan gratuito de Render, el bot puede tardar hasta 50 segundos en "despertar" si ha estado inactivo).
