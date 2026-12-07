@@ -17,13 +17,14 @@ Tecnologías utilizadas
 
 · Python 3
 · python-telegram-bot (Para la interacción con la API de Telegram)
-· SQLite (Como base de datos ligera)
+· PostgreSQL (Neon)
+· Psycopg2
 · Pandas y Openpyxl (Para la generación de los reportes en Excel)
 · Render (Para el despliegue en la nube 24/7)
 
 ¿Cómo funciona?
 
-El bot utiliza una base de datos local (SQLite) que se crea automáticamente al iniciar. Cuando el usuario interactúa con el bot, este guarda los datos y, al solicitar un reporte, utiliza Pandas para estructurar la información en un archivo Excel, el cual es enviado de vuelta por Telegram.
+El bot utiliza una base de datos activa en la nube, la tabla se crea al arrancar. Cuando el usuario interactúa con el bot, este guarda sus datos separados por su ID de Telegram y, al solicitar un reporte, utiliza Pandas para estructurar la información en un archivo Excel, el cual es enviado de vuelta por Telegram.
 
 Pruébalo en vivo
 

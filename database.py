@@ -1,18 +1,22 @@
-import sqlite3
 import pandas as pd
+import os
+import psycopg2
+
+def conectar():
+    return psycopg2.connect(os.environ["DATABASE_URL"])
 
 def inicializar_db():
-    conexion = sqlite3.connect("finanzas.db")
+    conexion = conectar()
     cursor = conexion.cursor()
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS transacciones (
-            id INTEGER PRIMARY KEY,
-            user_id INTEGER NOT NULL,
+            id SERIAL PRIMARY KEY,
+            user_id BIGINT NOT NULL,
             fecha TEXT,
             tipo TEXT,
             categoria TEXT,
-            monto REAL
+            monto DOUBLE PRECISION
         )
     """)
 
@@ -23,13 +27,13 @@ def inicializar_db():
 from datetime import datetime
 
 def guardar_transaccion(user_id, tipo, categoria, monto):
-    conexion = sqlite3.connect("finanzas.db")
+    conexion = conectar()
     cursor = conexion.cursor()
 
     fecha_actual = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     cursor.execute(
-        "INSERT INTO transacciones (user_id, fecha, tipo, categoria, monto) VALUES (?, ?, ?, ?, ?)",
+        "INSERT INTO transacciones (user_id, fecha, tipo, categoria, monto) VALUES (%s, %s, %s, %s, %s)",
         (user_id, fecha_actual, tipo, categoria, monto)
     )
 
@@ -37,12 +41,12 @@ def guardar_transaccion(user_id, tipo, categoria, monto):
     conexion.close()
 
 def obtener_balance(user_id):
-    conexion = sqlite3.connect("finanzas.db")
+    conexion = conectar()
     cursor = conexion.cursor()
     
     cursor.execute(
         "SELECT SUM(monto) FROM transacciones " 
-        "WHERE tipo = 'ingreso' AND user_id = ?",
+        "WHERE tipo = 'ingreso' AND user_id = %s",
         (user_id,)
     )
     resultado_ingresos = cursor.fetchall()
@@ -53,7 +57,7 @@ def obtener_balance(user_id):
  
     cursor.execute(
         "SELECT SUM(monto) FROM transacciones " 
-        "WHERE tipo = 'gasto' AND user_id = ?",
+        "WHERE tipo = 'gasto' AND user_id = %s",
         (user_id,)
     )
     resultado_gastos = cursor.fetchall()
@@ -68,11 +72,11 @@ def obtener_balance(user_id):
     return ingresos, gastos, balance
 
 def obtener_todas_las_transacciones(user_id):
-    conexion = sqlite3.connect("finanzas.db")
+    conexion = conectar()
 
     query = (
         "SELECT id, fecha, tipo, categoria, monto "
-        "FROM transacciones WHERE user_id = ?"
+        "FROM transacciones WHERE user_id = %s"
     )
     df = pd.read_sql_query(query, conexion, params=(user_id,))
 
@@ -82,11 +86,11 @@ def obtener_todas_las_transacciones(user_id):
     return df
 
 def borrar_transacciones(user_id):
-    conexion = sqlite3.connect("finanzas.db")
+    conexion = conectar()
     cursor = conexion.cursor()
 
     cursor.execute(
-        "DELETE FROM transacciones WHERE user_id = ?",
+        "DELETE FROM transacciones WHERE user_id = %s",
         (user_id,)
     )
     conexion.commit()
