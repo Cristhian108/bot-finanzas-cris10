@@ -124,17 +124,24 @@ async def enviar_excel(update, context):
         await update.message.reply_document(document=archivo)
 
 async def comando_borrar(update, context):
+    context.user_data["borrado_pendiente"] = True
     await update.message.reply_text(
-        "**Estas seguro de que quieres borrar todos los datos del mes?**\n"
-        "Si no has guardado tu Excel, perderas las informacion.\n"
+        "Estas seguro de que quieres borrar todos los datos del mes?\n"
+        "Si no has guardado tu Excel, perderás la información.\n"
         "Escribe /confirmar_borrado para proceder."
     )
 
 async def confirmar_borrado(update, context):
+    if not context.user_data.get("borrado_pendiente"):
+        await update.message.reply_text("Primero usa /borrar.")
+        return
+    
     user_id = update.effective_user.id
+    context.user_data.pop("borrado_pendiente", None)
+
     borrar_transacciones(user_id)
     await update.message.reply_text(
-        "**Base de datos reinicida!**\n"
+        "Base de datos reiniciada!\n"
         "Ya puedes empezar a registrar tus finanzas del nuevo mes."
     )
 
